@@ -246,13 +246,18 @@ void DriverNode::PublishDiagnostics() {
     status.values.push_back(kv);
     msg.status.push_back(status);
   }
+  // Summary entry, always published: otherwise the startup "no packets" status would stay in the
+  // diagnostic aggregator as a stale item (= error) once the per-lidar entries take over.
+  DiagnosticStatus summary;
+  summary.name = "livox_driver2: time sync";
   if (msg.status.empty()) {  // no lidar has sent anything yet
-    DiagnosticStatus status;
-    status.name = "livox_driver2: time sync";
-    status.level = DiagnosticStatus::ERROR;
-    status.message = "No packets from any lidar";
-    msg.status.push_back(status);
+    summary.level = DiagnosticStatus::ERROR;
+    summary.message = "No packets from any lidar";
+  } else {
+    summary.level = DiagnosticStatus::OK;
+    summary.message = std::to_string(msg.status.size()) + " lidar(s), see per-lidar entries";
   }
+  msg.status.push_back(summary);
   diagnostics_pub_->publish(msg);
 }
 
